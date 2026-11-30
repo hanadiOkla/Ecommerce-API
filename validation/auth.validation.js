@@ -12,13 +12,14 @@ const passwordField = Joi.string().min(6).required().messages({
   "any.required": "Password is required",
 });
 
-const otpField = Joi.string()
-  .trim()
-  .pattern(/^\d{6}$/)
+const otpField = Joi.alternatives()
+  .try(
+    Joi.string().trim().pattern(/^\d{6}$/),
+    Joi.number().integer().min(100000).max(999999)
+  )
   .required()
   .messages({
-    "string.empty": "OTP is required",
-    "string.pattern.base": "OTP must be a 6-digit number",
+    "alternatives.match": "OTP must be a 6-digit number",
     "any.required": "OTP is required",
   });
 
@@ -30,9 +31,8 @@ export const registerSchema = Joi.object({
   }),
   email: emailField,
   password: passwordField,
-  phone: Joi.string().trim().min(6).max(20).required().messages({
+  phone: Joi.string().trim().min(6).max(20).messages({
     "string.empty": "Phone is required",
-    "any.required": "Phone is required",
   }),
 });
 
