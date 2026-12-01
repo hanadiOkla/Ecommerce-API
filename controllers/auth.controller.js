@@ -4,6 +4,7 @@ import JWT from "jsonwebtoken";
 import {sendEmail}  from "../utils/sendEmail.js";
 import bcryptjs from "bcryptjs";
 import generateToken from "../utils/generateToken.js"; // Added for Mostafa's task
+import crypto from "crypto";
 
 export const sendRegisterOtp = async (req , res)=>{
   try {
@@ -168,6 +169,61 @@ export const logout = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message
+    });
+  }
+};
+
+// 5. Forgot Password ------- Send OTP
+export const forgotPasswordSendOtp = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const genericMessage = "If this email exists, a code was sent";
+
+    const user = await User.findOne({ email: email?.toLowerCase().trim() });
+
+    if (!user) {
+      return res.status(200).json({
+        success: true,
+        message: genericMessage,
+      });
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const hashedOtp = crypto.createHash("sha256").update(otp).digest("hex");
+
+    user.resetPasswordToken = hashedOtp;
+    user.resetPasswordExpire = new Date(Date.now() + 10 * 60 * 1000);
+
+    await user.save({ validateBeforeSave: false });
+
+    await sendEmail(
+      user.email,
+      "Reset Your Password",
+      `
+      <div style="font-family: Arial; padding: 20px;">
+        <h2>Password Reset</h2>
+
+        <p>Your password reset code is:</p>
+
+        <h1 style="color:#2563eb;">
+        ${otp}
+        </h1>
+
+        <p>
+            This code will expire in 10 minutes.
+        </p>
+      </div>
+      `
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: genericMessage,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 };
