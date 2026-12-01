@@ -6,6 +6,7 @@ import morgan from "morgan";
 import { ConnectToDB } from "./DB/mongoose.js";
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import { errorHandler } from "./middleware/errorHandler.js";
 
 dotenv.config();
 
@@ -23,6 +24,7 @@ app.get("/health", (req, res) => {
   res.status(200).json({ success: true, message: "API is running" });
 });
 
+
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
@@ -34,6 +36,8 @@ app.use((req, res) => {
     message: `Route not found: ${req.originalUrl}`,
   });
 });
+app.use(errorHandler);
+
 
 // Start server
 const startServer = async () => {
