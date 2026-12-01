@@ -172,7 +172,7 @@ export const logout = async (req, res) => {
   }
 };
 
-// 5. Forgot Password - Send OTP
+// 5. Forgot Password ------- Send OTP
 export const forgotPasswordSendOtp = async (req, res) => {
   try {
     const { email } = req.body;
