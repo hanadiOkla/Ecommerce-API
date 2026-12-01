@@ -4,6 +4,7 @@ import JWT from "jsonwebtoken";
 import {sendEmail}  from "../utils/sendEmail.js";
 import bcryptjs from "bcryptjs";
 import generateToken from "../utils/generateToken.js"; // Added for Mostafa's task
+import crypto from "crypto";
 
 export const sendRegisterOtp = async (req , res)=>{
   try {

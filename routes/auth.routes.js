@@ -17,6 +17,6 @@ router.post("/login", login);
 
 router.post("/logout", logout);
 
-router.post("/forgot-password/send-otp", forgotPasswordSendOtp);
+router.post("/forgotpassword/send-otp", forgotPasswordSendOtp);
 
 export default router;
