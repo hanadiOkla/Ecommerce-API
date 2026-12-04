@@ -20,6 +20,6 @@ router.post("/logout", logout);
 
 router.post("/forgotpassword/send-otp", forgotPasswordSendOtp);
 
-router.post("/forgot-password/verify-otp", resetPasswordVerifyOtp);
+router.post("/forgotpassword/verify-otp", resetPasswordVerifyOtp);
 
 export default router;
