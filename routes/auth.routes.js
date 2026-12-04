@@ -4,7 +4,8 @@ import {
   verifyRegisterOtp,
   login,
   logout,
-  forgotPasswordSendOtp
+  forgotPasswordSendOtp,
+  resetPasswordVerifyOtp,
 } from "../controllers/auth.controller.js";
 
 const router = express.Router();
@@ -18,5 +19,7 @@ router.post("/login", login);
 router.post("/logout", logout);
 
 router.post("/forgotpassword/send-otp", forgotPasswordSendOtp);
+
+router.post("/forgotpassword/verify-otp", resetPasswordVerifyOtp);
 
 export default router;

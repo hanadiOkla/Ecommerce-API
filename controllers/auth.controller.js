@@ -227,3 +227,53 @@ export const forgotPasswordSendOtp = async (req, res) => {
     });
   }
 };
+// 6. Reset Password - Verify OTP & Set New Password
+export const resetPasswordVerifyOtp = async (req, res) => {
+  try {
+    const { email, otp, newPassword } = req.body;
+
+    const user = await User.findOne({
+      email: email?.toLowerCase().trim(),
+      resetPasswordExpire: { $gt: Date.now() },
+    }).select("+password");
+
+    if (!user || !user.resetPasswordToken) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired OTP",
+      });
+    }
+
+    const hashedOtp = crypto
+      .createHash("sha256")
+      .update(String(otp))
+      .digest("hex");
+
+    if (hashedOtp !== user.resetPasswordToken) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired OTP",
+      });
+    }
+
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Password reset successfully",
+      data: {
+        id: user._id,
+        email: user.email,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
