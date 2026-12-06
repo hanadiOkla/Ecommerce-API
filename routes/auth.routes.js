@@ -6,7 +6,9 @@ import {
   logout,
   forgotPasswordSendOtp,
   resetPasswordVerifyOtp,
+  me,
 } from "../controllers/auth.controller.js";
+import { protect } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
@@ -21,5 +23,7 @@ router.post("/logout", logout);
 router.post("/forgotpassword/send-otp", forgotPasswordSendOtp);
 
 router.post("/forgotpassword/verify-otp", resetPasswordVerifyOtp);
+
+router.get("/me", protect, me);
 
 export default router;
