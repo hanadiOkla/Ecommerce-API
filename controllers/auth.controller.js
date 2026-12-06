@@ -227,3 +227,24 @@ export const forgotPasswordSendOtp = async (req, res) => {
     });
   }
 };
+// 6. Get Current Logged-in User
+export const me = async (req, res) => {
+  try {
+    const user = req.user.toObject();
+
+    delete user.password;
+    delete user.resetPasswordToken;
+    delete user.resetPasswordExpire;
+
+    return res.status(200).json({
+      success: true,
+      message: "User profile fetched successfully",
+      data: user,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
