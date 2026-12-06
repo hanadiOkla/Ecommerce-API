@@ -26,8 +26,8 @@ app.get("/health", (req, res) => {
 
 
 // Routes
-app.use("/api/auth", authRoutes);
-app.use("/api/users", userRoutes);
+app.use("/auth", authRoutes);
+app.use("/users", userRoutes);
 
 // Route not found
 app.use((req, res) => {
