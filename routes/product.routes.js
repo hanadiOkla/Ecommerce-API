@@ -1,9 +1,14 @@
 import express from "express";
+import { protect } from "../middleware/auth.middleware.js";
+import {
+  getProductReviews,
+  createProductReview,
+  deleteProductReview,
+} from "../controllers/review.controller.js";
 
 const router = express.Router();
 
-
-// Products & Reviews routes 
+// Products & Reviews routes
 // Order matters: static routes first, "/:id" last.
 //
 // GET    /products/search            -> Mostafa
@@ -16,5 +21,8 @@ const router = express.Router();
 // GET    /products/:id               -> Ziyad
 // DELETE /products/:id               -> Ziyad
 
+router.get("/:id/reviews", getProductReviews);
+router.post("/:id/reviews", protect, createProductReview);
+router.delete("/:id/reviews/:rid", protect, deleteProductReview);
 
 export default router;
