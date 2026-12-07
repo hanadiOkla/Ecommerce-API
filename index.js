@@ -6,6 +6,9 @@ import morgan from "morgan";
 import { ConnectToDB } from "./DB/mongoose.js";
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import productRoutes from "./routes/product.routes.js";
+import cartRoutes from "./routes/cart.routes.js";
+import wishlistRoutes from "./routes/wishlist.routes.js"
 import { errorHandler } from "./middleware/errorHandler.js";
 
 dotenv.config();
@@ -28,6 +31,9 @@ app.get("/health", (req, res) => {
 // Routes
 app.use("/auth", authRoutes);
 app.use("/users", userRoutes);
+app.use("/products", productRoutes);
+app.use("/carts", cartRoutes);
+app.use("/wishlists", wishlistRoutes);
 
 // Route not found
 app.use((req, res) => {
