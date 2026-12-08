@@ -185,6 +185,10 @@ productSchema.methods.calcAverageRating = function () {
   }
 };
 
+productSchema.index({ name: "text", description: "text", brand: "text" });
+productSchema.index({ category: 1 });
+productSchema.index({ price: 1 });
+
 const Product = mongoose.model("Product", productSchema);
 
 export default Product;
