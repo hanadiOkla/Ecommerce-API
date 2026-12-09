@@ -1,14 +1,23 @@
 import express from "express";
+import { protect } from "../middleware/auth.middleware.js";
+
+import {
+  getMyWishlist,
+  addToWishlist,
+  removeFromWishlist,
+  clearWishlist,
+} from "../controllers/wishlist.controller.js";
 
 const router = express.Router();
 
+// All routes need protect
 
-// Wishlist routes - all routes need protect
-//
-// GET    /wishlists/my                  -> Shimaa
-// POST   /wishlists/add/:productId      -> Shimaa
-// DELETE /wishlists/remove/:productId   -> Shimaa
-// DELETE /wishlists/clear               -> Shimaa
+router.get("/my", protect, getMyWishlist);
 
+router.post("/add/:productId", protect, addToWishlist);
+
+router.delete("/remove/:productId", protect, removeFromWishlist);
+
+router.delete("/clear", protect, clearWishlist);
 
 export default router;
