@@ -1,4 +1,5 @@
 import Product from "../models/Product.model.js";
+import { deleteFromCloudinary } from "../utils/cloudinary.js";
 export const searchProducts = async (req, res, next) => {
   try {
     const {
@@ -71,3 +72,103 @@ export const searchProducts = async (req, res, next) => {
     next(error); 
   }
 };
+
+// GET /products (Public)
+export const getAllProducts  = async (req, res, next ) => {
+  try{
+    const {
+      category, brand, minPrice, maxPrice, sort = "-createdAt",
+      page = 1 , limit = 10
+    } = req.query;
+
+    //1. Only active products
+    const filter =  { isActive : true };
+
+    //2. Filtrs 
+    if (category) filter.category = category.toLowerCase();
+    if (brand) filter.brand = brand;
+    if (minPrice || maxPrice) {
+      filter.price = {};
+      if (minPrice) filter.price.$gte = Number(minPrice);
+      if (maxPrice) filter.price.$lte = Number(maxPrice);
+    }
+    // 3. Pagination (limit max 100)
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+    const skip = (pageNum - 1) * limitNum;
+    // 4. Sort: "-price" or "price,-createdAt"
+    const sortOption = sort.split(",").join(" ");
+    // 5. Query + count together
+    const [products, total] = await Promise.all([
+      Product.find(filter).sort(sortOption).skip(skip).limit(limitNum),
+      Product.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Products fetched successfully",
+      data: {
+        products,
+        total,
+        page: pageNum,
+        pages: Math.ceil(total / limitNum),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+ 
+};
+
+// GET /products/:id (Public) 
+export const getProductById  = async(req, res, next ) => {
+  try{
+    const product = await Product.findById(req.params.id);
+    if(!product){
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Product fetched successfully",
+      data: product,
+    });
+  }catch(error){
+    next(error);
+  }
+};
+// DELETE /products/:id (Admin)
+export const deleteProduct =  async (req, res, next ) => {
+  try{
+    const product = await Product.findById(req.params.id);
+
+    if(!product){
+      return res.status(404).json({
+        success: false,
+        message:  "Product not found",
+      });
+    }
+
+    // 1. Delete all images from Cloudinary first
+    await Promise.all(
+      product.images.map((image) => deleteFromCloudinary(image.public_id))
+    );
+
+    // 2. Then delete the product from the database
+    await product.deleteOne();
+
+    return res.status(200).json({
+      success: true,
+      message: "Product deleted successfully",
+      data: null,
+    });
+
+
+  }catch(error){
+    next(error);
+  }
+
+}

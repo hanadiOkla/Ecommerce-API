@@ -1,12 +1,16 @@
 import express from "express";
-import { protect } from "../middleware/auth.middleware.js";
-import { searchProducts } from "../controllers/product.controller.js";
+import {
+  searchProducts,
+  getAllProducts,
+  getProductById,
+  deleteProduct,
+} from "../controllers/product.controller.js";
 import {
   getProductReviews,
   createProductReview,
   deleteProductReview,
 } from "../controllers/review.controller.js";
-
+import { protect, adminOnly } from "../middleware/auth.middleware.js";
 const router = express.Router();
 
 // Products & Reviews routes
@@ -23,6 +27,11 @@ router.get("/search", searchProducts); // Public
 // DELETE /products/:id/reviews/:rid  -> Omneya
 // GET    /products/:id               -> Ziyad
 // DELETE /products/:id               -> Ziyad
+router.get("/", getAllProducts); // Public
+
+// "/:id" routes must stay last
+router.get("/:id", getProductById); // Public
+router.delete("/:id", protect, adminOnly, deleteProduct); // Admin
 
 router.get("/:id/reviews", getProductReviews);
 router.post("/:id/reviews", protect, createProductReview);
