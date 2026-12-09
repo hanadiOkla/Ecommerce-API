@@ -5,10 +5,15 @@ import {
   getProductById,
   deleteProduct,
 } from "../controllers/product.controller.js";
+import {
+  getProductReviews,
+  createProductReview,
+  deleteProductReview,
+} from "../controllers/review.controller.js";
 import { protect, adminOnly } from "../middleware/auth.middleware.js";
 const router = express.Router();
 
-// Products & Reviews routes 
+// Products & Reviews routes
 // Order matters: static routes first, "/:id" last.
 //
 // GET    /products/search            -> Mostafa
@@ -27,5 +32,9 @@ router.get("/", getAllProducts); // Public
 // "/:id" routes must stay last
 router.get("/:id", getProductById); // Public
 router.delete("/:id", protect, adminOnly, deleteProduct); // Admin
+
+router.get("/:id/reviews", getProductReviews);
+router.post("/:id/reviews", protect, createProductReview);
+router.delete("/:id/reviews/:rid", protect, deleteProductReview);
 
 export default router;
