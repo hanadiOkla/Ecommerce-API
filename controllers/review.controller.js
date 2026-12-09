@@ -52,47 +52,25 @@ export const createProductReview = async (req, res, next) => {
       });
     }
 
-    const updatedReviews = [
-      ...product.reviews,
-      {
-        user: req.user._id,
-        username: req.user.username,
-        rating: Number(rating),
-        comment,
-      },
-    ];
+    product.reviews.push({
+      user: req.user._id,
+      username: req.user.username,
+      rating,
+      comment,
+    });
 
-    const numReviews = updatedReviews.length;
-    const averageRating =
-      numReviews > 0
-        ? updatedReviews.reduce((acc, item) => acc + Number(item.rating), 0) / numReviews
-        : 0;
+    product.calcAverageRating();
+    await product.save();
 
-    const updateFields = {
-      reviews: updatedReviews,
-      averageRating,
-      numReviews,
-    };
-
-    if (!product.createdBy || typeof product.createdBy !== "object" || product.createdBy.$oid) {
-      updateFields.createdBy = product.createdBy?.$oid || req.user._id;
-    }
-
-    const updatedProduct = await Product.findByIdAndUpdate(
-      id,
-      { $set: updateFields },
-      { new: true, runValidators: false }
-    );
-
-    const addedReview = updatedProduct.reviews[updatedProduct.reviews.length - 1];
+    const addedReview = product.reviews[product.reviews.length - 1];
 
     return res.status(201).json({
       success: true,
       message: "Review added successfully",
       data: {
         review: addedReview,
-        averageRating: updatedProduct.averageRating,
-        numReviews: updatedProduct.numReviews,
+        averageRating: product.averageRating,
+        numReviews: product.numReviews,
       },
     });
   } catch (error) {
@@ -131,34 +109,17 @@ export const deleteProductReview = async (req, res, next) => {
       });
     }
 
-    const remainingReviews = product.reviews.filter(
-      (rev) => rev._id.toString() !== rid.toString()
-    );
-
-    const numReviews = remainingReviews.length;
-    const averageRating =
-      numReviews > 0
-        ? remainingReviews.reduce((acc, item) => acc + Number(item.rating), 0) / numReviews
-        : 0;
-
-    const updatedProduct = await Product.findByIdAndUpdate(
-      id,
-      {
-        $set: {
-          reviews: remainingReviews,
-          averageRating,
-          numReviews,
-        },
-      },
-      { new: true, runValidators: false }
-    );
+    product.reviews.pull(rid);
+    product.calcAverageRating();
+    
+    await product.save();
 
     return res.status(200).json({
       success: true,
       message: "Review deleted successfully",
       data: {
-        averageRating: updatedProduct.averageRating,
-        numReviews: updatedProduct.numReviews,
+        averageRating: product.averageRating,
+        numReviews: product.numReviews,
       },
     });
   } catch (error) {

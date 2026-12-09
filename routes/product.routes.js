@@ -1,5 +1,6 @@
 import express from "express";
 import { protect } from "../middleware/auth.middleware.js";
+import { searchProducts } from "../controllers/product.controller.js";
 import {
   getProductReviews,
   createProductReview,
@@ -12,6 +13,8 @@ const router = express.Router();
 // Order matters: static routes first, "/:id" last.
 //
 // GET    /products/search            -> Mostafa
+router.get("/search", searchProducts); // Public
+
 // POST   /products                   -> Toqa
 // PUT    /products/update/:id        -> Toqa
 // GET    /products                   -> Ziyad
