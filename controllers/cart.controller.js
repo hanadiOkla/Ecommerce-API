@@ -17,7 +17,6 @@ export const getCart = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "Cart retrieved successfully",
       data: cart,
     });
   } catch (error) {
@@ -28,8 +27,8 @@ export const getCart = async (req, res, next) => {
 
 export const addItemToCart = async (req, res, next) => {
   try {
-    const { productId } = req.body;
-    const quantity = Number(req.body.quantity ?? 1);
+    const { productId } = req.body || {};
+    const quantity = Number(req.body?.quantity ?? 1);
 
     if (!productId || !Number.isInteger(quantity) || quantity < 1) {
       return res.status(400).json({
@@ -38,7 +37,6 @@ export const addItemToCart = async (req, res, next) => {
       });
     }
 
-    // Atomically check active product & sufficient stock, then decrement stock
     const updatedProduct = await Product.findOneAndUpdate(
       {
         _id: productId,
@@ -48,7 +46,7 @@ export const addItemToCart = async (req, res, next) => {
       {
         $inc: { stock: -quantity },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!updatedProduct) {
@@ -66,40 +64,50 @@ export const addItemToCart = async (req, res, next) => {
       });
     }
 
-    // Use discountPrice if greater than 0, otherwise use price
-    const unitPrice =
+    let cart = await Cart.findOne({ user: req.user._id });
+    if (!cart) {
+      cart = new Cart({
+        user: req.user._id,
+        items: [],
+      });
+    }
+
+    const effectivePrice =
       updatedProduct.discountPrice && updatedProduct.discountPrice > 0
         ? updatedProduct.discountPrice
         : updatedProduct.price;
 
-    // Extract first image URL to satisfy required string field in cartItemSchema
-    const productImage =
-      updatedProduct.images?.[0]?.url ||
-      updatedProduct.images?.[0] ||
-      "";
-
-    let cart = await Cart.findOne({ user: req.user._id });
-    if (!cart) {
-      cart = new Cart({ user: req.user._id, items: [] });
-    }
-
-    const itemIndex = cart.items.findIndex(
+    const existingItemIndex = cart.items.findIndex(
       (item) => item.product.toString() === productId.toString()
     );
 
-    if (itemIndex > -1) {
-      cart.items[itemIndex].quantity += quantity;
+    if (existingItemIndex > -1) {
+      cart.items[existingItemIndex].quantity += quantity;
+      cart.items[existingItemIndex].price = effectivePrice;
+      cart.items[existingItemIndex].name = updatedProduct.name;
+      cart.items[existingItemIndex].image = updatedProduct.images?.[0]?.url || "";
     } else {
       cart.items.push({
         product: updatedProduct._id,
         name: updatedProduct.name,
-        image: productImage,
-        price: unitPrice,
+        image: updatedProduct.images?.[0]?.url || "",
+        price: effectivePrice,
         quantity,
       });
     }
 
-    await cart.save();
+    // Save cart inside its own try/catch to rollback stock if saving fails
+    try {
+      await cart.save();
+    } catch (saveError) {
+      await Product.findOneAndUpdate(
+        { _id: productId },
+        { $inc: { stock: quantity } },
+        { returnDocument: "after" }
+      );
+      if (!saveError.statusCode) saveError.statusCode = 400;
+      throw saveError;
+    }
 
     return res.status(200).json({
       success: true,
@@ -145,9 +153,10 @@ export const updateCartItemQuantity = async (req, res, next) => {
 
     const oldQuantity = cart.items[itemIndex].quantity;
     const diff = newQuantity - oldQuantity;
+    let stockDelta = 0;
 
     if (diff > 0) {
-      
+      stockDelta = -diff;
       const updatedProduct = await Product.findOneAndUpdate(
         {
           _id: productId,
@@ -155,7 +164,7 @@ export const updateCartItemQuantity = async (req, res, next) => {
           stock: { $gte: diff },
         },
         {
-          $inc: { stock: -diff },
+          $inc: { stock: stockDelta },
         },
         { returnDocument: "after" }
       );
@@ -175,16 +184,32 @@ export const updateCartItemQuantity = async (req, res, next) => {
         });
       }
     } else if (diff < 0) {
-      
+      stockDelta = Math.abs(diff);
       await Product.findOneAndUpdate(
         { _id: productId },
-        { $inc: { stock: Math.abs(diff) } },
+        { $inc: { stock: stockDelta } },
         { returnDocument: "after" }
       );
     }
 
     cart.items[itemIndex].quantity = newQuantity;
-    await cart.save();
+
+    // Save cart inside its own try/catch to reverse the diff on stock if saving fails
+    
+    try {
+      //throw new Error("Simulated cart save failure"); // مؤقت للاختبار فقط
+      await cart.save();
+    } catch (saveError) {
+      if (stockDelta !== 0) {
+        await Product.findOneAndUpdate(
+          { _id: productId },
+          { $inc: { stock: -stockDelta } },
+          { returnDocument: "after" }
+        );
+      }
+      if (!saveError.statusCode) saveError.statusCode = 400;
+      throw saveError;
+    }
 
     return res.status(200).json({
       success: true,
@@ -195,7 +220,6 @@ export const updateCartItemQuantity = async (req, res, next) => {
     next(error);
   }
 };
-
 // Remove item from cart and restore its quantity to product stock
 
 export const removeCartItem = async (req, res, next) => {
@@ -230,7 +254,6 @@ export const removeCartItem = async (req, res, next) => {
 
     const removedQuantity = cart.items[itemIndex].quantity;
 
-    // Restore stock back to the product
     await Product.findOneAndUpdate(
       { _id: productId },
       { $inc: { stock: removedQuantity } },
@@ -238,7 +261,19 @@ export const removeCartItem = async (req, res, next) => {
     );
 
     cart.items.splice(itemIndex, 1);
-    await cart.save();
+
+   
+    try {
+      await cart.save();
+    } catch (saveError) {
+      await Product.findOneAndUpdate(
+        { _id: productId },
+        { $inc: { stock: -removedQuantity } },
+        { returnDocument: "after" }
+      );
+      if (!saveError.statusCode) saveError.statusCode = 400;
+      throw saveError;
+    }
 
     return res.status(200).json({
       success: true,
