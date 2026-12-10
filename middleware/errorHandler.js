@@ -20,6 +20,10 @@ export const errorHandler = (err, req ,res,  next ) => {
         statusCode = 400;
         message = `Invalid ${err.path}: ${err.value}`;
     }
+    if (err.name === "MulterError") {
+        statusCode = 400;
+        message = err.message;
+    }
     if(process.env.NODE_ENV !== "production"){
         console.error(err);
     }

@@ -1,5 +1,5 @@
 import Product from "../models/Product.model.js";
-import { deleteFromCloudinary } from "../utils/cloudinary.js";
+import { deleteFromCloudinary,uploadToCloudinary } from "../utils/cloudinary.js";
 export const searchProducts = async (req, res, next) => {
   try {
     const {
@@ -172,3 +172,138 @@ export const deleteProduct =  async (req, res, next ) => {
   }
 
 }
+
+
+// POST /products (Admin)
+export const createProduct = async (req, res, next) => {
+  try {
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one image is required",
+      });
+    }
+
+    const images = await Promise.all(
+      req.files.map((file) => uploadToCloudinary(file.buffer))
+    );
+
+    const {
+      name,
+      shortDescription,
+      description,
+      price,
+      discountPrice,
+      stock,
+      sku,
+      category,
+      subcategory,
+      brand,
+      tags,
+      featured,
+      isActive,
+    } = req.body;
+
+    const product = await Product.create({
+      name,
+      shortDescription,
+      description,
+      price,
+      discountPrice,
+      stock,
+      sku,
+      category,
+      subcategory,
+      brand,
+      tags,
+      featured,
+      isActive,
+      images,
+      createdBy: req.user._id,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Product created successfully",
+      data: product,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+// PUT /products/update/:id (Admin)
+export const updateProduct = async (req, res, next) => {
+  try {
+    const product = await Product.findById(req.params.id);
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
+      });
+    }
+
+    let { deleteImages = [] } = req.body;
+
+    if (typeof deleteImages === "string") {
+      deleteImages = [deleteImages];
+    }
+    deleteImages = deleteImages.map(id => id.trim());
+
+    const remainingImages = product.images.filter(
+      (image) => !deleteImages.includes(image.public_id)
+    );
+
+    if (remainingImages.length + (req.files?.length || 0) === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one image is required",
+      });
+    }
+
+    const newImages = await Promise.all(
+      (req.files || []).map((file) =>
+        uploadToCloudinary(file.buffer)
+      )
+    );
+
+    const imagesToDelete = product.images.filter(
+      (image) => deleteImages.includes(image.public_id)
+    );
+
+    const fields = [
+      "name", "shortDescription", "description",
+      "price", "discountPrice", "stock", "sku",
+      "category", "subcategory", "brand",
+      "tags", "featured", "isActive",
+    ];
+
+    for (const field of fields) {
+      if (req.body[field] !== undefined) {
+        product[field] = req.body[field];
+      }
+    }
+
+    product.images = [...remainingImages, ...newImages];
+
+    await product.save();
+
+    await Promise.all(
+      imagesToDelete.map((image) =>
+        deleteFromCloudinary(image.public_id)
+      )
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Product updated successfully",
+      data: product,
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
