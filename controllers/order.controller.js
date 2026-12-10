@@ -4,7 +4,7 @@ import Cart from '../models/Cart.model.js';
 import {sendEmail} from '../utils/sendEmail.js';
 import orderConfirmationTemplate from '../utils/emails/orderConfirmation.js';
 // Uncomment after مصطفى's utils/stripe.js is merged:
-// import { createPaymentIntent } from '../utils/stripe.js';
+import { createPaymentIntent } from '../utils/stripe.js';
 
 export const createOrder = async (req, res, next) => {
   const { shippingAddress, paymentMethod, customerNote } = req.body;
@@ -103,10 +103,10 @@ export const createOrder = async (req, res, next) => {
 
     if (paymentMethod === 'stripe') {
       // Uncomment after مصطفى's files are merged:
-      // const paymentIntent = await createPaymentIntent(createdOrder.totalPrice, createdOrder._id.toString());
-      // createdOrder.transactionId = paymentIntent.id;
-      // await createdOrder.save();
-      // clientSecret = paymentIntent.clientSecret;
+      const paymentIntent = await createPaymentIntent(createdOrder.totalPrice, createdOrder._id.toString());
+      createdOrder.transactionId = paymentIntent.id;
+      await createdOrder.save();
+      clientSecret = paymentIntent.clientSecret;
     }
 
     // 6. Send confirmation email (email failure must not fail the order)
