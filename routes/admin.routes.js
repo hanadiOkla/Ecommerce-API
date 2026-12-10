@@ -1,5 +1,6 @@
 import express from "express";
-// import { protect, adminOnly } from "../middleware/auth.middleware.js";
+import { protect, adminOnly } from "../middleware/auth.middleware.js";
+import { getAdminCarts } from "../controllers/adminCarts.controller.js";
 
 const router = express.Router();
 
@@ -15,5 +16,6 @@ const router = express.Router();
 //
 // ---------- Belhadj ----------
 // GET    /admin/carts                  -> Belhadj
+router.get("/carts", protect, adminOnly, getAdminCarts);
 
 export default router;

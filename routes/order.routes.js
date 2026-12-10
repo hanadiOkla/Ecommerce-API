@@ -1,6 +1,6 @@
 import express from "express";
-// import { protect, adminOnly } from "../middleware/auth.middleware.js";
-
+import { protect, adminOnly } from "../middleware/auth.middleware.js";
+import { createOrder } from "../controllers/order.controller.js";
 const router = express.Router();
 
 // Orders routes (week 4)
@@ -9,6 +9,7 @@ const router = express.Router();
 //
 // ---------- Belhadj ----------
 // POST   /orders                       -> Belhadj   (protect)
+router.post("/", protect, createOrder);
 //
 // ---------- Mostafa ----------
 // POST   /orders/webhook               -> Mostafa   (NO protect: Stripe calls it. Raw body is ready in index.js)
