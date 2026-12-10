@@ -4,6 +4,8 @@ import {
   getAllProducts,
   getProductById,
   deleteProduct,
+  createProduct,
+  updateProduct,
 } from "../controllers/product.controller.js";
 import {
   getProductReviews,
@@ -11,6 +13,7 @@ import {
   deleteProductReview,
 } from "../controllers/review.controller.js";
 import { protect, adminOnly } from "../middleware/auth.middleware.js";
+import upload from "../middleware/upload.js";
 const router = express.Router();
 
 // Products & Reviews routes
@@ -21,6 +24,9 @@ router.get("/search", searchProducts); // Public
 
 // POST   /products                   -> Toqa
 // PUT    /products/update/:id        -> Toqa
+router.post("/", protect, adminOnly,upload.array("images", 5), createProduct);
+
+router.put("/update/:id", protect, adminOnly,upload.array("images", 5), updateProduct);
 // GET    /products                   -> Ziyad
 // POST   /products/:id/reviews       -> Omneya
 // GET    /products/:id/reviews       -> Omneya
