@@ -8,7 +8,7 @@ const ALLOWED_TRANSITIONS = {
   confirmed: ["processing", "shipped", "cancelled"],
   processing: ["shipped", "cancelled"],
   shipped: ["delivered"],
-  delivered: [],
+  delivered: ["returned"],
   cancelled: [],
   returned: [],
 };
@@ -125,7 +125,7 @@ export const updateOrderStatusByAdmin = async (req, res, next) => {
         throw err;
       }
 
-      if (["delivered", "cancelled"].includes(order.status)) {
+      if (["cancelled", "returned"].includes(order.status)) {
         const err = new Error(
           `Cannot update order status when current status is "${order.status}"`
         );
