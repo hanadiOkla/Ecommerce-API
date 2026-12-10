@@ -98,6 +98,12 @@ const orderSchema = new mongoose.Schema({
     enum: ["pending", "paid", "failed", "refunded"],
     default: "pending",
   },
+  
+  transactionId: {
+    type: String,
+    trim: true,
+  },
+
   subtotal: {
     type: Number,
     required: [true, "Subtotal is required"],
