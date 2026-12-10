@@ -1,5 +1,5 @@
-import Wishlist from "../models/wishlist.model.js";
-import Product from "../models/product.model.js";
+import Wishlist from "../models/Wishlist.model.js";
+import Product from "../models/Product.model.js";
 
 // 1. Get My Wishlist
 export const getMyWishlist = async (req, res, next) => {
