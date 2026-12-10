@@ -150,6 +150,9 @@ export const updateProductSchema = Joi.object({
   featured: Joi.any().custom(parseBoolean).messages({
     "boolean.base": "Featured must be a boolean value",
   }),
+  isActive: Joi.any().custom(parseBoolean).messages({
+    "boolean.base": "isActive must be a boolean value",
+  }),
 });
 
 export const reviewSchema = Joi.object({
