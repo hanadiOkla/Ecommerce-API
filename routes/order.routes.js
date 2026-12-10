@@ -1,5 +1,8 @@
 import express from "express";
-// import { protect, adminOnly } from "../middleware/auth.middleware.js";
+import { protect, adminOnly } from "../middleware/auth.middleware.js";
+
+import { getAllOrders, getOrderById } from "../controllers/adminOrder.controller.js";
+import { stripeWebhook } from "../controllers/payment.controller.js";
 
 const router = express.Router();
 
@@ -12,9 +15,14 @@ const router = express.Router();
 //
 // ---------- Mostafa ----------
 // POST   /orders/webhook               -> Mostafa   (NO protect: Stripe calls it. Raw body is ready in index.js)
+router.post("/webhook", stripeWebhook);
+
 // GET    /orders/admin                 -> Mostafa   (protect, adminOnly)
+router.get("/admin", protect, adminOnly, getAllOrders);
+
 // GET    /orders/admin/:id             -> Mostafa   (protect, adminOnly)
-//
+router.get("/admin/:id", protect, adminOnly, getOrderById);
+
 // ---------- Omneya ----------
 // GET    /orders/my                    -> Omneya    (protect)
 // GET    /orders/my/:id                -> Omneya    (protect)
