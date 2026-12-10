@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 import cloudinary from "../config/cloudinary.js";
 import Product from "../models/Product.model.js";
 import User from "../models/User.model.js";
+import Order from "../models/Order.model.js";
 
 dotenv.config();
 
@@ -56,6 +57,74 @@ const products = [
   },
 ];
 
+// Test orders: different statuses, spread over the last 7 days.
+// They do NOT touch stock (seed data only). Old seed orders are deleted on every run.
+const SEED_CUSTOMER_EMAIL = "seed.customer@example.com";
+
+const seedOrders = async (created) => {
+  let customer = await User.findOne({ email: SEED_CUSTOMER_EMAIL });
+  if (!customer) {
+    customer = new User({
+      username: "Seed Customer",
+      email: SEED_CUSTOMER_EMAIL,
+      password: process.env.SEED_CUSTOMER_PASSWORD || "Seed@12345",
+      isVerified: true,
+    });
+    await customer.save(); // the model hashes the password
+    console.log(`Created seed customer: ${SEED_CUSTOMER_EMAIL}`);
+  }
+
+  const removed = await Order.deleteMany({ user: customer._id });
+  console.log(`Removed ${removed.deletedCount} old seed orders`);
+
+  const [iphone, galaxy, book] = created;
+  const item = (p, quantity) => ({
+    product: p._id,
+    name: p.name,
+    image: p.images[0].url,
+    price: p.discountPrice > 0 ? p.discountPrice : p.price,
+    quantity,
+  });
+  const shippingAddress = {
+    fullName: "Seed Customer",
+    phone: "0500000000",
+    country: "Egypt",
+    city: "Cairo",
+    address: "Test street 1",
+    postalCode: "11511",
+  };
+
+  // [items, status, paymentStatus, days ago]
+  const plans = [
+    [[item(iphone, 1)], "delivered", "paid", 6],
+    [[item(book, 2)], "delivered", "paid", 5],
+    [[item(galaxy, 1)], "shipped", "pending", 3],
+    [[item(book, 1), item(iphone, 1)], "confirmed", "pending", 2],
+    [[item(galaxy, 1)], "cancelled", "pending", 1],
+    [[item(book, 3)], "pending", "pending", 0],
+  ];
+
+  for (const [items, status, paymentStatus, daysAgo] of plans) {
+    const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+    const order = new Order({
+      user: customer._id,
+      items,
+      shippingAddress,
+      paymentMethod: "cash",
+      paymentStatus,
+      status,
+      createdAt: date,
+      updatedAt: date,
+      ...(status === "delivered" && { deliveredAt: date }),
+      ...(status === "cancelled" && { cancelledAt: date }),
+      ...(paymentStatus === "paid" && { paidAt: date }),
+    });
+    // timestamps: false keeps our createdAt (the 7 days spread) instead of "now"
+    await order.save({ timestamps: false }); // the model calculates subtotal, shipping, tax and total
+    console.log(`Created order ${order._id}: ${status}, total ${order.totalPrice}`);
+  }
+};
+
 const run = async () => {
   await mongoose.connect(process.env.MONGO_URL);
   console.log("Connected to DB");
@@ -73,6 +142,7 @@ const run = async () => {
   console.log(`Removed ${old.length} old seed products`);
 
   // 3. Upload images to Cloudinary, then create each product with save()
+  const created = [];
   for (const { imageUrls, ...data } of products) {
     const images = [];
     for (const url of imageUrls) {
@@ -82,7 +152,11 @@ const run = async () => {
     const product = new Product({ ...data, images, createdBy: admin._id });
     await product.save(); // runs the slug hook and the model validation
     console.log(`Created: ${product.name} (${product._id}) with ${images.length} image(s)`);
+    created.push(product);
   }
+
+  // 4. Seed customer + test orders (for "my orders", admin orders and the dashboard)
+  await seedOrders(created);
 
   await mongoose.disconnect();
   console.log("Done");

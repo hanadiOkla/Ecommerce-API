@@ -3,12 +3,16 @@ import dotenv from "dotenv";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import { ConnectToDB } from "./DB/mongoose.js";
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import productRoutes from "./routes/product.routes.js";
 import cartRoutes from "./routes/cart.routes.js";
-import wishlistRoutes from "./routes/wishlist.routes.js"
+import wishlistRoutes from "./routes/wishlist.routes.js";
+import orderRoutes from "./routes/order.routes.js";
+import adminRoutes from "./routes/admin.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 dotenv.config();
@@ -16,8 +20,14 @@ dotenv.config();
 const app = express();
 const port = process.env.PORT || 3000;
 
+// Vercel sits behind a proxy: needed so rate limit sees the real user IP
+app.set("trust proxy", 1);
+
 // Middlewares
+app.use(helmet({ contentSecurityPolicy: false })); // CSP off so the tester page can run its script
 app.use(cors({ origin: true, credentials: true }));
+// Stripe webhook needs the raw body to check the signature. Must stay BEFORE express.json()
+app.use("/orders/webhook", express.raw({ type: "application/json" }));
 app.use(express.json());
 app.use(cookieParser());
 app.use(morgan("dev"));
@@ -28,12 +38,23 @@ app.get("/health", (req, res) => {
 });
 
 
+// Max 100 requests every 15 minutes per IP on /auth (protects login and OTP from guessing)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "Too many requests, please try again later" },
+});
+
 // Routes
 app.use("/auth", authRoutes);
 app.use("/users", userRoutes);
 app.use("/products", productRoutes);
 app.use("/carts", cartRoutes);
 app.use("/wishlists", wishlistRoutes);
+app.use("/orders", orderRoutes);
+app.use("/admin", adminRoutes);
 
 // Route not found
 app.use((req, res) => {
