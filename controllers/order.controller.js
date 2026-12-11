@@ -1,15 +1,23 @@
 import mongoose from 'mongoose';
 import Order from '../models/Order.model.js';
 import Cart from '../models/Cart.model.js';
-import {sendEmail} from '../utils/sendEmail.js';
+import { sendEmail } from '../utils/sendEmail.js';
 import orderConfirmationTemplate from '../utils/emails/orderConfirmation.js';
-// Uncomment after مصطفى's utils/stripe.js is merged:
-import { createPaymentIntent } from '../utils/stripe.js';
+import { createPaymentIntent } from '../utils/stripe.js'; 
+ 
+const ALLOWED_PAYMENT_METHODS = ['cash', 'stripe'];
 
 export const createOrder = async (req, res, next) => {
   const { shippingAddress, paymentMethod, customerNote } = req.body;
 
   try {
+    if (!ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid payment method. Only "cash" and "stripe" are allowed',
+      });
+    }
+
     // 1. Fetch user's cart and verify it is not empty
     const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
 
@@ -102,7 +110,6 @@ export const createOrder = async (req, res, next) => {
     let clientSecret = null;
 
     if (paymentMethod === 'stripe') {
-      // Uncomment after مصطفى's files are merged:
       const paymentIntent = await createPaymentIntent(createdOrder.totalPrice, createdOrder._id.toString());
       createdOrder.transactionId = paymentIntent.id;
       await createdOrder.save();
@@ -110,18 +117,19 @@ export const createOrder = async (req, res, next) => {
     }
 
     // 6. Send confirmation email (email failure must not fail the order)
-   try {
-  if (req.user?.email) {
-    const html = orderConfirmationTemplate(createdOrder, req.user);
-    await sendEmail(
-      req.user.email,
-      `Order Confirmation #${createdOrder._id}`,
-      html
-    );
-  }
-} catch (emailError) {
-  console.error('Failed to send order confirmation email:', emailError);
-}
+    try {
+      if (req.user?.email) {
+        const html = orderConfirmationTemplate(createdOrder, req.user);
+        await sendEmail(
+          req.user.email,
+          `Order Confirmation #${createdOrder._id}`,
+          html
+        );
+      }
+    } catch (emailError) {
+      console.error('Failed to send order confirmation email:', emailError);
+    }
+
     return res.status(201).json({
       success: true,
       message: 'Order created successfully',
