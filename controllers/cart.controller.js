@@ -286,6 +286,7 @@ export const removeCartItem = async (req, res, next) => {
 
 // ---------------- Coupons & Clear Cart ----------------
 
+// Static coupons map (percentage and fixed EGP)
 const COUPONS = {
   SAVE10: { code: "SAVE10", discountType: "percentage", discountValue: 10 },
   SAVE20: { code: "SAVE20", discountType: "percentage", discountValue: 20 },
@@ -294,6 +295,7 @@ const COUPONS = {
   OFF50: { code: "OFF50", discountType: "fixed", discountValue: 50 },
 };
 
+// Apply coupon to cart -> POST /carts/coupon
 export const applyCoupon = async (req, res, next) => {
   try {
     const rawCode = req.body?.code;
@@ -311,7 +313,7 @@ export const applyCoupon = async (req, res, next) => {
     if (!couponConfig) {
       return res.status(400).json({
         success: false,
-        message: "Invalid coupon code",
+        message: "Invalid or unsupported coupon code",
       });
     }
 
@@ -341,6 +343,7 @@ export const applyCoupon = async (req, res, next) => {
   }
 };
 
+// Remove coupon from cart -> DELETE /carts/coupon
 export const removeCoupon = async (req, res, next) => {
   try {
     const cart = await Cart.findOne({ user: req.user._id });
@@ -371,6 +374,7 @@ export const removeCoupon = async (req, res, next) => {
   }
 };
 
+// Clear cart and restore stock for all items -> DELETE /carts/clear
 export const clearCart = async (req, res, next) => {
   try {
     const cart = await Cart.findOne({ user: req.user._id });
@@ -417,7 +421,7 @@ export const clearCart = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "Cart cleared successfully",
+      message: "Cart cleared and product stock restored successfully",
       data: cart,
     });
   } catch (error) {
