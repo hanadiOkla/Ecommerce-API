@@ -1,5 +1,6 @@
 import express from "express";
 import { protect, adminOnly } from "../middleware/auth.middleware.js";
+import { getWishlistStats } from "../controllers/wishlistStats.controller.js";
 import { getAdminCarts } from "../controllers/adminCarts.controller.js";
 import { getDashboard } from "../controllers/dashboard.controller.js";
 import { getAdminWishlists } from "../controllers/adminWishlists.controller.js";
@@ -16,6 +17,7 @@ router.get("/wishlists", protect, adminOnly, getAdminWishlists);
 //
 // ---------- Toqa ----------
 // GET    /admin/wishlists/stats        -> Toqa
+router.get("/wishlists/stats", protect, adminOnly, getWishlistStats);
 //
 // ---------- Belhadj ----------
 // GET    /admin/carts                  -> Belhadj
