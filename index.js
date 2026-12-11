@@ -15,7 +15,7 @@ import orderRoutes from "./routes/order.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
-// dotenv.config();
+
 
 const app = express();
 const port = process.env.PORT || 3000;

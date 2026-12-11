@@ -15,7 +15,7 @@ const orderConfirmationTemplate = (order, user = {}) => {
 
   return `
     <div dir="ltr" style="font-family: Arial, sans-serif; line-height: 1.6; color: #222;">
-      <h2>Hello ${user.name || 'Customer'}, your order has been confirmed</h2>
+      <h2>Hello ${user.username || 'Customer'}, your order has been confirmed</h2>
       <p><strong>Order ID:</strong> ${order._id}</p>
       <p><strong>Payment Method:</strong> ${order.paymentMethod || 'cash'}</p>
 
