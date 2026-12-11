@@ -1,8 +1,13 @@
 import express from "express";
 import { protect, adminOnly } from "../middleware/auth.middleware.js";
-
 import { getAllOrders, getOrderById } from "../controllers/adminOrder.controller.js";
 import { stripeWebhook } from "../controllers/payment.controller.js";
+import { createOrder } from "../controllers/order.controller.js";
+import { getMyOrders, getMyOrderById } from "../controllers/myOrders.controller.js";
+import {
+  cancelMyOrder,
+  updateOrderStatusByAdmin,
+} from "../controllers/orderStatus.controller.js";
 
 const router = express.Router();
 
@@ -12,6 +17,7 @@ const router = express.Router();
 //
 // ---------- Belhadj ----------
 // POST   /orders                       -> Belhadj   (protect)
+router.post("/", protect, createOrder);
 //
 // ---------- Mostafa ----------
 // POST   /orders/webhook               -> Mostafa   (NO protect: Stripe calls it. Raw body is ready in index.js)
@@ -28,7 +34,10 @@ router.get("/admin/:id", protect, adminOnly, getOrderById);
 // GET    /orders/my/:id                -> Omneya    (protect)
 // PATCH  /orders/my/:id/cancel         -> Omneya    (protect)
 // PATCH  /orders/admin/:id/status      -> Omneya    (protect, adminOnly)
-//
+router.get("/my", protect, getMyOrders);
+router.get("/my/:id", protect, getMyOrderById);
+router.patch("/my/:id/cancel", protect, cancelMyOrder);
+router.patch("/admin/:id/status", protect, adminOnly, updateOrderStatusByAdmin);
 // ---------- Hazem (last, after the others are merged) ----------
 // validate(...) on: POST /orders · GET /orders/admin · PATCH /orders/admin/:id/status
 
