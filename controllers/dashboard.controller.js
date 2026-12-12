@@ -149,7 +149,7 @@ export const getDashboard = async (req, res, next) => {
         .populate("user", "username email"),
 
       // Total Customers
-      User.countDocuments({ role: "customer" }),
+      User.countDocuments({ role: "admin" }),
     ]);
 
     // Complete Last 7 Days (including days with zero orders)
