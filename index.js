@@ -32,6 +32,18 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(morgan("dev"));
 
+
+
+// Root: short welcome so opening the base URL is not a 404
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Ecommerce API is running",
+    docs: "https://github.com/hanadiOkla/Ecommerce-API#readme",
+    health: "/health",
+  });
+});
+
 // Health check
 app.get("/health", (req, res) => {
   res.status(200).json({ success: true, message: "API is running" });
