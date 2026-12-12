@@ -13,6 +13,7 @@ import cartRoutes from "./routes/cart.routes.js";
 import wishlistRoutes from "./routes/wishlist.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import docsRoutes from "./routes/docs.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 
@@ -49,6 +50,8 @@ app.get("/health", (req, res) => {
   res.status(200).json({ success: true, message: "API is running" });
 });
 
+// API docs (Swagger UI) - before the DB middleware, it does not need the database
+app.use("/api-docs", docsRoutes);
 
 // Wait for the DB connection before any route runs (fixes cold start on Vercel)
 app.use(async (req, res, next) => {
