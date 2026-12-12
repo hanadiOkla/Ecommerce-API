@@ -38,6 +38,16 @@ app.get("/health", (req, res) => {
 });
 
 
+// Wait for the DB connection before any route runs (fixes cold start on Vercel)
+app.use(async (req, res, next) => {
+  try {
+    await ConnectToDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Max 100 requests every 15 minutes per IP on /auth (protects login and OTP from guessing)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -80,7 +90,7 @@ const startServer = async () => {
 };
 
 if (process.env.VERCEL) {
-  ConnectToDB();
+    ConnectToDB().catch(() => {}); // start connecting early; requests will wait for it
 } else {
   startServer();
 }
